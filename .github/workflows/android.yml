@@ -1,0 +1,58 @@
+# Каждая правка проверяется тестами. Метка vX.Y.Z собирает подписанное приложение и публикует его в «Выпусках».
+name: Android
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node --test test/*.test.js
+        working-directory: web
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.3.1" }
+      - run: gradle testDebugUnitTest --console=plain
+        working-directory: android
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.3.1" }
+      - name: Собрать и подписать
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PROPERTIES: ${{ secrets.KEYSTORE_PROPERTIES }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > propusk-release.jks
+          printf '%s\n' "$KEYSTORE_PROPERTIES" > keystore.properties
+          gradle assembleRelease --console=plain
+          rm -f propusk-release.jks keystore.properties
+      - name: Проверить подпись и версию
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" verify --print-certs "$apk" | grep acb28105b6142fff5aebb56e660873651c119aab7c21d493dd77fe401d7ebd02
+          "$bt/aapt2" dump badging "$apk" | grep "versionName='${GITHUB_REF_NAME#v}'"
+          cp "$apk" ZakazPropuskov.apk
+          sha256sum ZakazPropuskov.apk
+      - name: Опубликовать
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ZakazPropuskov.apk --title "Заказ пропусков ${GITHUB_REF_NAME#v}" --notes "Приложение для Android 8.0 и новее. Скачайте ZakazPropuskov.apk и откройте его на телефоне."

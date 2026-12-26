@@ -1,0 +1,18 @@
+.gradle/
+.idea/
+build/
+local.properties
+__pycache__/
+node_modules/
+otchet.txt
+# ключи подписи и пароли
+keystore.properties
+*.jks
+*.keystore
+.env
+# готовые файлы лежат в «Выпусках»
+release/
+*.apk
+# личное: адреса сервера и магазина
+docs/local.md
+android/publish.ps1
