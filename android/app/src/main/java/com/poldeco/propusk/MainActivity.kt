@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         if (BuildConfig.DEBUG) { intent.getStringExtra("server")?.let(vm::demoServer); intent.getStringExtra("demo")?.let { vm.demo(it, intent.getStringExtra("photo")) } }
+        if (BuildConfig.DEBUG) intent.getStringExtra("updates")?.let(vm.updater::source)
         setContent {
             MaterialTheme(lightColorScheme(primary = Navy, secondary = Orange, background = Color(0xFFF6F7F9), surface = Color.White)) {
                 Box { Root(vm); Splash(vm) }
@@ -91,9 +92,10 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         if (wasStopped) vm.resumed()
         wasStopped = false
+        vm.updater.auto()
     }
 
-    override fun onStop() { super.onStop(); wasStopped = true }
+    override fun onStop() { super.onStop(); wasStopped = true; if (!isChangingConfigurations) vm.left() }
 }
 
 @Composable
@@ -109,6 +111,8 @@ private fun Root(vm: MainViewModel) {
     LaunchedEffect(s.message) { s.message?.let { snack.showSnackbar(it); vm.messageShown() } }
     BackHandler(s.screen is Screen.New || s.screen is Screen.Settings || s.screen is Screen.Card) { vm.back() }
     if (s.askName && s.splash == null) NameDialog(vm)
+    val u by vm.updater.state.collectAsStateWithLifecycle()
+    if (u.ask && !s.askName && s.splash == null && !s.busy && (s.screen == Screen.List || s.screen == Screen.Login || s.screen == Screen.Settings)) UpdateDialog(u, vm.updater)
     when (val sc = s.screen) {
         Screen.Login -> LoginScreen(s, vm)
         Screen.List -> ListScreen(s, vm, snack)
@@ -290,6 +294,23 @@ private fun ListScreen(s: UiState, vm: MainViewModel, snack: SnackbarHostState) 
 }
 
 @Composable
+private fun UpdateDialog(u: Update, up: Updater) {
+    val work = u.stage == Stage.Loading || u.stage == Stage.Installing
+    AlertDialog({ if (!work) up.postpone() }, title = { Text("Вышла новая версия") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+            Text("Версия ${u.version}. Логин, пароль и имя сохранятся. На время установки программа закроется, потом откройте её с иконки.")
+            when (u.stage) {
+                Stage.Loading -> { Text("Скачивание: ${u.percent} %"); LinearProgressIndicator({ u.percent / 100f }, Modifier.fillMaxWidth(), color = Orange) }
+                Stage.Installing -> { Text("Установка…"); LinearProgressIndicator(Modifier.fillMaxWidth(), color = Orange) }
+                Stage.Failed -> ErrorText(u.error)
+                else -> Text("Если телефон спросит, разрешите этой программе устанавливать приложения.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+    }, confirmButton = { TextButton({ up.accept() }, enabled = !work) { Text(if (u.stage == Stage.Failed) "Повторить" else "Обновить") } },
+        dismissButton = { TextButton({ up.postpone() }, enabled = !work) { Text("Позже") } })
+}
+
+@Composable
 private fun NameDialog(vm: MainViewModel) {
     var name by remember { mutableStateOf("") }
     AlertDialog({ vm.closeName() }, title = { Text("Введите имя") }, text = {
@@ -336,6 +357,18 @@ private fun SettingsScreen(s: UiState, vm: MainViewModel) = Page("Настрой
         Text("Подставляется в каждую новую заявку. В самой заявке его можно изменить.", style = MaterialTheme.typography.bodySmall, color = Muted)
         BigButton("Сохранить", false) { vm.saveSettings(name) }
         val context = LocalContext.current
+        HorizontalDivider()
+        val u by vm.updater.state.collectAsStateWithLifecycle()
+        Text("Обновление", style = MaterialTheme.typography.titleMedium)
+        Text(when (u.stage) {
+            Stage.Checking -> "Проверяю…"
+            Stage.Latest -> "У вас последняя версия"
+            Stage.Failed -> u.error
+            Stage.Loading -> "Скачивается версия ${u.version}: ${u.percent} %"
+            Stage.Available, Stage.Ready, Stage.Installing -> "Есть новая версия ${u.version}"
+            Stage.None -> "Программа сама проверяет новые версии"
+        }, style = MaterialTheme.typography.bodySmall, color = Muted)
+        OutlinedButton({ vm.updater.check(manual = true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp), enabled = u.stage != Stage.Checking && u.stage != Stage.Loading && u.stage != Stage.Installing) { Text("Проверить обновление", textAlign = TextAlign.Center) }
         HorizontalDivider()
         Text("Вопросы и помощь", style = MaterialTheme.typography.titleMedium)
         OutlinedButton({

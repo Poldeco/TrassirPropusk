@@ -30,6 +30,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = Store(app)
     /** Ответы сервера видны только в отладочной сборке, в системном журнале. */
     private val log: (String) -> Unit = if (BuildConfig.DEBUG) { s -> Log.d("propusk", s) } else { _ -> }
+    val updater = Updater(app, viewModelScope)
     private var client: TrassirClient? = null
     private var refreshed = 0L
     private var entry = TrassirClient.ENTRY
@@ -46,6 +47,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             askName()
         }
     }
+
+    /** Обновление ставим только когда не пропадёт начатая заявка или вход. */
+    fun left() = _state.value.let { updater.left(free = !it.busy && it.screen != Screen.New && it.screen != Screen.Login) }
 
     fun closeSplash() = _state.update { it.copy(splash = null) }
     fun saved(): Pair<String, String>? = store.load()
