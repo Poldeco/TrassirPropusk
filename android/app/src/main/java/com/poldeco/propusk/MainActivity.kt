@@ -68,6 +68,8 @@ private val Green = Color(0xFF1B7F4B)
 private val Muted = Color(0xFF5B6675)
 
 private const val CONTACT = "Hacuna_matata_73"
+/** Пароль меняет только TRASSIR: там нужны почта и символы с картинки. */
+private const val RECOVERY = "https://ru.cloud.trassir.com/user-forgot-password"
 private const val VERSION = "версия ${BuildConfig.VERSION_NAME}"
 
 class MainActivity : ComponentActivity() {
@@ -232,12 +234,16 @@ private fun LoginScreen(s: UiState, vm: MainViewModel) = Page("Заказ про
     var login by remember { mutableStateOf(saved?.first ?: s.login) }
     var password by remember { mutableStateOf(saved?.second.orEmpty()) }
     var known by remember { mutableStateOf(saved != null) }
+    var noBrowser by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
         Text("Введите логин и пароль, с которыми вы входите в TRASSIR.")
         Field("Логин", login, { login = it }, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, !s.busy)
         Field("Пароль", password, { password = it }, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, !s.busy)
         ErrorText(s.error)
         BigButton("Войти", s.busy) { vm.signIn(login, password) }
+        TextButton({ noBrowser = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RECOVERY))) }.isFailure }, Modifier.align(Alignment.CenterHorizontally), enabled = !s.busy) { Text("Забыли пароль?") }
+        if (noBrowser) Text("Откройте на любом устройстве: $RECOVERY")
         Text("Логин и пароль запоминаются только на этом телефоне в зашифрованном виде.", style = MaterialTheme.typography.bodySmall, color = Muted)
         if (known) TextButton({ vm.forget(); login = ""; password = ""; known = false }, enabled = !s.busy) { Text("Забыть логин и пароль") }
     }

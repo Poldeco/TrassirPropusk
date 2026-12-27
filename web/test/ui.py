@@ -23,6 +23,7 @@ with sync_playwright() as p:
     g = page(); g.goto(B + "/propusk/"); shot = lambda n: g.screenshot(path=f"{OUT}/{ENG}_{n}.png")
     g.wait_for_timeout(500); shot("00_splash"); g.wait_for_selector(".splash", state="detached")
     ok("подсказка установки", g.locator(".install").count() == 1); shot("01_login")
+    ok("восстановление пароля", g.get_by_role("link", name="Забыли пароль?").get_attribute("href") == "https://ru.cloud.trassir.com/user-forgot-password")
     g.get_by_role("button", name="Войти").click(); ok("пустой вход", g.locator(".error").inner_text() == "Введите логин и пароль")
     g.get_by_label("Логин").fill("u@x"); g.get_by_label("Пароль").fill("wrong"); g.get_by_role("button", name="Войти").click()
     g.get_by_text("Неверный логин или пароль").wait_for(); shot("02_wrong")

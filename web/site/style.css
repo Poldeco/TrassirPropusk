@@ -56,3 +56,4 @@ dialog form { display:flex; flex-direction:column; gap:14px; } dialog p { margin
 @media (orientation:landscape) { .splash { flex-direction:row; } .splash .ph { flex:1; } .splash .ph::after { inset:0 0 0 70%; background:linear-gradient(90deg,#0F2A4A00,var(--navy)); } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } .bar::after { animation-duration:3s; } }
 .form { display:flex; flex-direction:column; gap:16px; }
+.link { text-align:center; text-decoration:none; align-self:center; }

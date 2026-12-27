@@ -2,7 +2,7 @@ import { TrassirClient, check, search } from "./trassir.js";
 import { photo } from "./photo.js";
 import { loadLogin, saveLogin, forgetLogin, pref } from "./store.js";
 
-const VERSION = "версия 1.4.1", CONTACT = "Hacuna_matata_73";
+const VERSION = "версия 1.5.0", CONTACT = "Hacuna_matata_73", RECOVERY = "https://ru.cloud.trassir.com/user-forgot-password";
 const S = { screen: "login", guid: "", busy: false, error: "", login: "", password: "", saved: false, templates: [], visits: [], loaded: false, server: "", draft: {}, query: "", name: pref.get("name") };
 let client = null, refreshed = 0, splash = true;
 const app = document.getElementById("app");
@@ -35,6 +35,7 @@ const SCREENS = {
         field("Логин", S.login, v => S.login = v, { type: "email", inputmode: "email", name: "username", autocomplete: "username", autocapitalize: "none", autocorrect: "off", spellcheck: "false" }),
         field("Пароль", S.password, v => S.password = v, { type: "password", name: "password", autocomplete: "current-password" }),
         errorText(), big("Войти")),
+      h("a", { class: "text link", href: RECOVERY, target: "_blank", rel: "noopener noreferrer" }, "Забыли пароль?"),
       h("p", { class: "hint" }, "Логин и пароль запоминаются только на этом устройстве в зашифрованном виде и отправляются только в TRASSIR."),
       S.saved && h("button", { class: "text", type: "button", disabled: S.busy, onclick: forget }, "Забыть логин и пароль")));
     app.querySelector("form").noValidate = true;
