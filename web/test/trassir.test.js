@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TrassirClient, check, cleanPlate, node, parseVisit, search, toMillis } from "../site/trassir.js";
+import { PLATE_HELP, TrassirClient, check, cleanPlate, node, parseVisit, search, toMillis } from "../site/trassir.js";
 import { photo } from "../site/photo.js";
 import { fake } from "./fake.js";
 
@@ -46,6 +47,14 @@ test("ошибка сервера показана", async () => { const [F, c, 
 test("чужой адрес отвергнут", () => {
   assert.equal(node("a.trassir.com"), "https://a.trassir.com/"); assert.equal(node("https://a.trassir.com/"), "https://a.trassir.com/");
   for (const h of ["evil.com", "trassir.com.evil.com", "eviltrassir.com", "evil.com/a.trassir.com", "a.trassir.com@evil.com", "a.trassir.com/x"]) assert.throws(() => node(h), undefined, h);
+});
+test("помощь по номеру не расходится с проверкой", () => {
+  const ok = plate => check({ name: "Иван", plate, comment: "" }, { id: 1, plate: true, plateRequired: true }) === null, all = PLATE_HELP.flatMap(x => x[1].match(/А123ВС[0-9*?]+/g) || []);
+  for (const p of ["А123ВС77", "А123ВС??", "А123ВС*"]) assert.ok(all.includes(p), p);
+  for (const p of [...all, ..."АВЕКМНОРСТУХABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "а123вс77", "А 123 ВС-77"]) assert.ok(ok(p), p);
+  for (const p of ["Б1", "Г1", "Ж1", "Я1", "А.1", "А,1", "А/1", "А_1", "А#1"]) assert.ok(!ok(p), p);
+  const kt = readFileSync(new URL("../../android/app/src/main/java/com/poldeco/propusk/Models.kt", import.meta.url), "utf8");
+  for (const [a, b] of PLATE_HELP) assert.ok(kt.includes(`"${a}" to "${b}"`), "тексты Android и веб совпадают: " + a);
 });
 test("правила формы и маски", () => {
   const t = { id: 1, plate: true, plateRequired: true }, d = { name: "Иван", plate: "", comment: "" };

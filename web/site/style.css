@@ -44,6 +44,7 @@ h2 { font-size:24px; line-height:1.25; margin:0; } h3 { font-size:18px; margin:0
 .install { background:#fff; border-radius:12px; padding:14px 16px; box-shadow:0 1px 3px #0003; } .install ol { margin:8px 0; padding-left:22px; }
 .install svg { width:20px; height:20px; vertical-align:-4px; fill:#0A6FDB; }
 dialog { border:0; border-radius:24px; padding:22px; width:min(420px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; color:inherit; }
+dialog:focus { outline:none; }
 dialog::backdrop { background:#0009; }
 dialog form { display:flex; flex-direction:column; gap:14px; } dialog p { margin:0; } dialog .row { display:flex; justify-content:flex-end; gap:6px; }
 .toast { pointer-events:none; position:fixed; left:16px; right:16px; bottom:calc(var(--bottom) + 90px); margin:0 auto; max-width:500px; background:#2B2F36; color:#fff; padding:14px 16px; border-radius:8px; z-index:4; }
@@ -57,3 +58,5 @@ dialog form { display:flex; flex-direction:column; gap:14px; } dialog p { margin
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } .bar::after { animation-duration:3s; } }
 .form { display:flex; flex-direction:column; gap:16px; }
 .link { text-align:center; text-decoration:none; align-self:center; }
+
+.text.left { align-self:flex-start; margin-top:-10px; padding-left:0; }

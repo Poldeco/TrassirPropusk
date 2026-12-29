@@ -1,8 +1,8 @@
-import { TrassirClient, check, search } from "./trassir.js";
+import { TrassirClient, check, search, PLATE_HELP, PLATE_WARNING } from "./trassir.js";
 import { photo } from "./photo.js";
 import { loadLogin, saveLogin, forgetLogin, pref } from "./store.js";
 
-const VERSION = "версия 1.5.0", CONTACT = "Hacuna_matata_73", RECOVERY = "https://ru.cloud.trassir.com/user-forgot-password";
+const VERSION = "версия 1.7.0", CONTACT = "Hacuna_matata_73", RECOVERY = "https://ru.cloud.trassir.com/user-forgot-password";
 const S = { screen: "login", guid: "", busy: false, error: "", login: "", password: "", saved: false, templates: [], visits: [], loaded: false, server: "", draft: {}, query: "", name: pref.get("name") };
 let client = null, refreshed = 0, splash = true;
 const app = document.getElementById("app");
@@ -60,6 +60,7 @@ const SCREENS = {
       h("label", { class: "field" }, h("span", {}, "Вид пропуска"), kinds),
       field("Имя посетителя", d.name, v => d.name = v, names),
       t?.plate && field(t.plateRequired ? "Номер машины" : "Номер машины (если есть)", d.plate, v => d.plate = v, { placeholder: "А123ВС77", maxlength: "20", autocapitalize: "characters", autocorrect: "off", spellcheck: "false" }),
+      t?.plate && h("button", { class: "text left", type: "button", onclick: plateHelp }, "Какие знаки можно вводить?"),
       field("Примечание (необязательно)", d.comment, v => d.comment = v, { maxlength: "300", rows: "2", autocapitalize: "sentences" }, "textarea"),
       errorText(), big("Отправить заявку"))));
   },
@@ -67,7 +68,7 @@ const SCREENS = {
     let name = S.name;
     page(header("Настройки", VERSION, true), h("main", {}, h("form", { class: "form", onsubmit: submit(() => { saveName(name); home("Настройки сохранены"); }) },
       field("Имя для заявок", name, v => name = v, names), h("p", { class: "hint" }, "Подставляется в каждую новую заявку. В самой заявке его можно изменить."), big("Сохранить")),
-      h("hr"), h("h3", {}, "Вопросы и помощь"), h("a", { class: "outline", href: "https://t.me/" + CONTACT, target: "_blank", rel: "noopener noreferrer" }, "Telegram: @" + CONTACT)));
+      h("hr"), h("h3", {}, "Вопросы и помощь"), h("button", { class: "outline", type: "button", onclick: plateHelp }, "Как вводить номер машины"), h("a", { class: "outline", href: "https://t.me/" + CONTACT, target: "_blank", rel: "noopener noreferrer" }, "Telegram: @" + CONTACT)));
   },
   card() {
     const v = S.visits.find(x => x.guid === S.guid);
@@ -128,6 +129,13 @@ function saveName(n) { S.name = n.trim(); pref.set("name", S.name); }
 function box(...kids) { const d = h("dialog", {}, ...kids); d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal(); return d; }
 function confirmBox(title, text, action, run) {
   const d = box(h("form", { onsubmit: e => { e.preventDefault(); d.close(); run(); } }, h("h2", {}, title), h("p", {}, text), h("div", { class: "row" }, h("button", { class: "text", type: "button", onclick: () => d.close() }, "Отмена"), h("button", { class: "text" }, action))));
+}
+/** Окно, а не отдельный экран: начатая заявка остаётся на месте. */
+function plateHelp() {
+  const d = box(h("form", { onsubmit: e => { e.preventDefault(); d.close(); } }, h("h2", {}, "Номер машины"), PLATE_HELP.map(([sign, text]) => h("p", {}, h("b", {}, sign), h("br"), text)),
+    h("p", { class: "wait" }, PLATE_WARNING), h("div", { class: "row" }, h("button", { class: "text" }, "Понятно"))));
+  // Браузер ставит фокус на кнопку внизу и прокручивает к ней, а читать начинают сверху
+  d.tabIndex = -1; d.focus({ preventScroll: true }); d.scrollTop = 0;
 }
 /** Пока имя не задано, просим его при каждом открытии программы. */
 function askName() {

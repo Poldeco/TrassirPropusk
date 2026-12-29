@@ -47,6 +47,15 @@ class ModelsTest {
         }
     }
 
+    /** Помощь не должна расходиться с проверкой: всё обещанное принимается, запрещённое нет. */
+    @Test fun plateHelpIsTrue() {
+        fun ok(p: String) = check(Draft(1, "Имя", p), auto) == null
+        val plates = PLATE_HELP.flatMap { Regex("А123ВС[0-9*?]+").findAll(it.second).map { m -> m.value }.toList() }
+        assertTrue(plates.containsAll(listOf("А123ВС77", "А123ВС??", "А123ВС*")))
+        for (p in plates + "АВЕКМНОРСТУХ".map { it.toString() } + ('A'..'Z').map { it.toString() } + ('0'..'9').map { it.toString() } + listOf("а123вс77", "А 123 ВС-77")) assertTrue(p, ok(p))
+        for (p in listOf("Б1", "Г1", "Ж1", "Я1", "А.1", "А,1", "А/1", "А_1", "А#1")) assertFalse(p, ok(p))
+    }
+
     @Test fun plateIsNotSentWithoutField() =
         assertEquals(0, draftJson(Draft(3, "Имя", "А1"), Template(3, "Карта", false, false)).getJSONObject("pacs").getJSONArray("visitor_ids").length())
 

@@ -1,7 +1,7 @@
 // Программа всегда открывается из сохранённых файлов и сеть не ждёт: при зависшей связи ожидание давало пустой экран.
 // Новая версия скачивается в фоне целиком и включается со следующего запуска. Запросы к TRASSIR сюда не попадают.
 // Метку версии ставит deploy/stamp.js по содержимому файлов.
-const CACHE = "propusk-c1fac3a180";
+const CACHE = "propusk-02e2904849";
 const FILES = ["./", "style.css", "app.js", "trassir.js", "photo.js", "store.js", "manifest.webmanifest", "img/icon-192.png",
   "img/splash_day1.webp", "img/splash_day2.webp", "img/splash_night.webp", "img/splash_winter.webp"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))); });

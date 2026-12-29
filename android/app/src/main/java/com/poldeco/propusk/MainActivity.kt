@@ -310,6 +310,15 @@ private fun UpdateDialog(u: Update, up: Updater) {
         dismissButton = { TextButton({ up.postpone() }, enabled = !work) { Text("Позже") } })
 }
 
+/** Окно, а не отдельный экран: начатая заявка остаётся на месте. */
+@Composable
+private fun PlateHelp(close: () -> Unit) = AlertDialog(close, title = { Text("Номер машины") }, text = {
+    Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+        PLATE_HELP.forEach { (sign, text) -> Column { Text(sign, color = Navy, fontWeight = FontWeight.SemiBold); Text(text) } }
+        Text(PLATE_WARNING, color = Color(0xFFB45309))
+    }
+}, confirmButton = { TextButton(close) { Text("Понятно") } })
+
 @Composable
 private fun NameDialog(vm: MainViewModel) {
     var name by remember { mutableStateOf("") }
@@ -328,6 +337,8 @@ private fun NewScreen(s: UiState, vm: MainViewModel) = Page("Новый проп
     val d = s.draft
     val t = s.templates.firstOrNull { it.id == d.templateId }
     var open by remember { mutableStateOf(false) }
+    var help by remember { mutableStateOf(false) }
+    if (help) PlateHelp { help = false }
     Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
         Column {
             Text("Вид пропуска", style = MaterialTheme.typography.labelLarge, color = Muted)
@@ -342,6 +353,7 @@ private fun NewScreen(s: UiState, vm: MainViewModel) = Page("Новый проп
         Field("Имя посетителя", d.name, { vm.edit(vm.state.value.draft.copy(name = it)) }, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, !s.busy)
         if (t?.plate == true) Field(if (t.plateRequired) "Номер машины" else "Номер машины (если есть)", d.plate, { vm.edit(vm.state.value.draft.copy(plate = it)) },
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, !s.busy, max = 20, hint = "А123ВС77")
+        if (t?.plate == true) TextButton({ help = true }) { Text("Какие знаки можно вводить?") }
         Field("Примечание (необязательно)", d.comment, { vm.edit(vm.state.value.draft.copy(comment = it)) },
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, !s.busy, lines = 2, max = 300)
         ErrorText(s.error)
@@ -371,6 +383,9 @@ private fun SettingsScreen(s: UiState, vm: MainViewModel) = Page("Настрой
         OutlinedButton({ vm.updater.check(manual = true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp), enabled = u.stage != Stage.Checking && u.stage != Stage.Loading && u.stage != Stage.Installing) { Text("Проверить обновление", textAlign = TextAlign.Center) }
         HorizontalDivider()
         Text("Вопросы и помощь", style = MaterialTheme.typography.titleMedium)
+        var help by remember { mutableStateOf(false) }
+        if (help) PlateHelp { help = false }
+        OutlinedButton({ help = true }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) { Text("Как вводить номер машины", textAlign = TextAlign.Center) }
         OutlinedButton({
             // Нет ни Telegram, ни браузера: контакт всё равно виден на кнопке
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$CONTACT"))) }
